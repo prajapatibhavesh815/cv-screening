@@ -1,0 +1,14 @@
+Job Title: Fullstack Python & React Developer
+Department: Engineering
+Location: Remote
+Experience Required: 3+ years of experience
+Educational Qualification: Bachelor's Degree in Computer Science or IT
+
+Role Overview:
+Looking for a Fullstack Developer proficient in Python (FastAPI/Django) and React.js to build cloud-native enterprise web applications with clean REST APIs and database management.
+
+Required Technical Skills:
+- Python, FastAPI, Django
+- JavaScript, TypeScript, React, HTML, CSS
+- PostgreSQL, MySQL, Redis
+- Docker, Git, Linux, AWS

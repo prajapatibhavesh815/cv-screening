@@ -1,0 +1,12 @@
+[client]
+# Hide the "Running..." spinner that appears on every tab click / rerun
+showSidebarNavigation = false
+
+[runner]
+# Faster reruns
+fastReruns = true
+magicEnabled = false
+
+[browser]
+# Don't show usage stats gathering notice
+gatherUsageStats = false

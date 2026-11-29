@@ -1,0 +1,24 @@
+Job Title: Senior AI/ML Engineer
+Department: Artificial Intelligence & Automation
+Location: Remote / Hybrid
+Experience Required: 4+ years of relevant experience
+Educational Qualification: Bachelor's or Master's degree in Computer Science, Data Science, or related field
+
+Role Overview:
+We are seeking an experienced Senior AI/ML Engineer to lead the design and deployment of machine learning and generative AI systems. The candidate will build scalable NLP pipelines, fine-tune LLMs, integrate vector databases, and architect production-grade microservices.
+
+Required Technical Skills:
+- Python (Expert proficiency)
+- Machine Learning, Deep Learning, Natural Language Processing (NLP)
+- PyTorch or TensorFlow, Scikit-Learn
+- Large Language Models (LLM), Generative AI, LangChain, RAG architecture
+- Vector Databases (Pinecone, ChromaDB)
+- FastAPI or Flask for AI Model Deployment
+- Docker, Kubernetes, AWS Cloud
+- Git, CI/CD, MLOps best practices
+
+Key Responsibilities:
+- Design, train, and deploy production NLP and GenAI pipelines.
+- Integrate OCR and document analysis pipelines for enterprise data extraction.
+- Collaborate with software engineers to expose models via clean FastAPI REST microservices.
+- Optimize model inference latency and accuracy.

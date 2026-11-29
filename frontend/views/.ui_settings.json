@@ -1,0 +1,9 @@
+{
+  "auto_notify_default": false,
+  "default_page_size": 10,
+  "notify_rejected": false,
+  "company_name": "seawindsolution",
+  "recruiter_name": "HR Team",
+  "recruiter_email": "",
+  "hr_digest_email": ""
+}
