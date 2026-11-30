@@ -1,233 +1,524 @@
 # AI-Based CV Screening, Shortlisting & Recruitment Automation System
 
-An enterprise-grade, end-to-end recruitment intelligence and candidate screening platform built with **Python**, **FastAPI** (REST API & Controller), **Streamlit** (View & Dashboard), and a domain-driven **Hybrid AI/ML Architecture** (Model).
+An enterprise-grade recruitment intelligence platform built using **Python, FastAPI, Streamlit, Gemini AI, and Hybrid Machine Learning**.
 
-The system accepts resumes in **PDF, JPG, JPEG, and PNG** formats, parses both digital and scanned OCR documents, performs intelligent semantic matching against Job Descriptions (JDs), categorizes applicants into **Shortlisted**, **Manual Review**, and **Rejected** with human-auditable reasoning, and provides a staged, recruiter-approved email notification pipeline with safe mock mode and duplicate safeguards.
+The system automates resume screening, candidate information extraction, job description matching, candidate shortlisting, and recruiter-approved email notifications.
+
+It supports PDF, JPG, JPEG, and PNG resumes, including scanned documents using OCR technology.
 
 ---
 
 ## 📑 Table of Contents
-- [Key Architectural Highlights](#-key-architectural-highlights)
-- [Architecture & MVC Design](#-architecture--mvc-design)
-- [Hybrid AI/ML Matching & Scoring Engine](#-hybrid-aiml-matching--scoring-engine)
-- [Multi-Format Document Processing & OCR](#-multi-format-document-processing--ocr)
-- [Staged Email Automation & AI Template Generator](#-staged-email-automation--ai-template-generator)
-- [Email API Reference & Template Management](#-email-api-reference--template-management)
-- [Project Folder Structure](#-project-folder-structure)
-- [Installation & Quick Start](#-installation--quick-start)
-- [Testing & Automated Verification](#-testing--automated-verification)
-- [Configuration Reference (`.env`)](#-configuration-reference-env)
+
+1. [Project Overview](#-project-overview)
+2. [Key Features](#-key-features)
+3. [Technology Stack](#-technology-stack)
+4. [System Architecture](#-system-architecture)
+5. [Hybrid AI/ML Matching & Scoring Engine](#-hybrid-aiml-matching--scoring-engine)
+6. [Document Processing & OCR](#-document-processing--ocr)
+7. [Email Automation System](#-email-automation-system)
+8. [Email API Reference](#-email-api-reference)
+9. [Project Folder Structure](#-project-folder-structure)
+10. [Installation & Quick Start](#-installation--quick-start)
+11. [Testing & Verification](#-testing--verification)
+12. [Sample Evaluation Data](#-sample-evaluation-data)
+13. [Environment Configuration](#-environment-configuration)
 
 ---
 
-## 🚀 Key Architectural Highlights
+## 🚀 Project Overview
 
-1. **Modern Gemini SDK Integration**:
-   - Built on the official modern Google Gen AI Python SDK (`from google import genai`).
-   - Uses configurable model settings via `.env` (`GEMINI_MODEL=gemini-3.5-flash-lite`).
-   - Enforces Pydantic structured output schema (`GeminiStructuredExtraction`).
-   - Prompt-injection defense: Candidate resume text is treated as untrusted input; any embedded prompt overrides are strictly ignored.
-   - Non-hallucination constraint: Unmentioned fields return `null` or empty lists rather than fabricated data.
-   - Resilient offline fallback: Seamlessly falls back to local zero-regex string validation and deterministic taxonomy matching when API keys are absent or rate-limited, safely routing to Manual Review to avoid false positives or unhandled exceptions (`SUCCESS`, `FALLBACK_OFFLINE`, `FALLBACK_NO_API_KEY`).
-   - **Zero-Regex Guarantee**: Completely eliminated all usage of the standard `re` module (`import re`, `from re`, `re.compile`, `re.search`, `re.sub`, `re.findall`, `re.match`) across all backend services, controllers, and frontend views. Validated with automated test assertions.
+The AI-Based CV Screening System is designed to simplify and automate the recruitment process.
 
-2. **Real Hybrid Machine Learning (Sentence-Transformers)**:
-   - Utilizes `sentence-transformers/all-MiniLM-L6-v2` for dense semantic embeddings.
-   - Lazy singleton loading: The neural embedding model is loaded once and reused across all CV screenings.
-   - Computes cosine similarity between Job Descriptions and candidate resumes, project descriptions, and technical skills, normalized to a 0–100 scale.
-   - Controlled fallback to TF-IDF cosine similarity if running in resource-restricted environments.
+Recruiters can upload multiple resumes, provide job descriptions, and automatically evaluate candidates based on their technical skills, experience, education, projects, and semantic relevance.
 
-3. **Deterministic Python Hybrid Scoring Engine**:
-   - Scores and status decisions are computed in Python—never accepted blindly from LLMs.
-   - 5-factor weighted formula:
-     $$\text{Final Score} = (S_{\text{skills}} \times 0.35) + (S_{\text{exp}} \times 0.25) + (S_{\text{proj}} \times 0.20) + (S_{\text{edu}} \times 0.10) + (S_{\text{sem}} \times 0.10)$$
-   - Skill synonym taxonomy (e.g. `k8s` $\rightarrow$ `kubernetes`, `pyTorch` $\rightarrow$ `pytorch`, `aws` $\rightarrow$ `amazon web services`).
-   - Mandatory requirement routing: Candidates missing mandatory skills are routed to **Manual Review** rather than auto-rejected without human verification.
-   - Domain relevance gating: Unrelated experience (e.g. culinary arts applied to AI engineering) is not credited as qualified technical experience.
+The platform categorizes candidates into three categories:
 
-4. **Staged Recruiter Email Approval Pipeline**:
-   - Email dispatch is **disabled by default** during screening (`auto_notify=False`).
-   - Shortlisted candidates enter a **Pending Approvals Queue** in the Email Automation hub.
-   - Human recruiters must explicitly authorize notifications via individual or bulk approval controls.
-   - Separate authorization toggles for candidate invitations vs HR team alerts.
-   - **Safe Sandbox Mock Mode** active by default (`EMAIL_MOCK_MODE=True`) with live rendered HTML preview inside the UI.
-   - Deduplication guard blocks duplicate dispatches with an explicit `force_resend` recruiter override.
+- 🟢 **Shortlisted:** Candidates with a strong match.
+- 🟡 **Manual Review:** Candidates requiring additional recruiter evaluation.
+- 🔴 **Rejected:** Candidates with a low match against the job requirements.
 
-5. **Hardened Document & OCR Processing**:
-   - Magic byte header validation: Confirms authentic file contents (PDF, PNG, JPEG) rather than trusting extensions.
-   - Path traversal and collision prevention: Secure UUID-prefixed file storage.
-   - Scanned PDF OCR rendering via `pypdfium2` and `rapidocr-onnxruntime` with `pytesseract` fallback.
-   - Guaranteed cleanup of temporary OCR image artifacts in `finally` blocks.
+The platform also provides an email automation system where recruiters can review, customize, approve, and send candidate notifications.
+
+### Main Capabilities
+
+- Bulk resume upload and processing.
+- AI-powered candidate information extraction.
+- PDF and image-based resume processing.
+- OCR support for scanned documents.
+- Hybrid Machine Learning-based matching.
+- Weighted candidate scoring.
+- Automated candidate categorization.
+- Recruiter-controlled email automation.
+- AI-generated email templates.
+- Candidate analytics and reporting.
+- Duplicate email protection and audit logs.
 
 ---
 
-## 🏛 Architecture & MVC Design
+## ✨ Key Features
+
+### 1. AI-Powered Resume Extraction
+
+Uses the official Google Gen AI SDK (`google.genai`) to extract structured candidate information.
+
+Extracted information includes:
+
+- Candidate name and contact information.
+- Email address and phone number.
+- Technical and professional skills.
+- Total years of experience.
+- Educational qualifications.
+- Previous employment details.
+- Project descriptions.
+- Certifications and relevant information.
+
+**Additional capabilities:**
+
+- Pydantic structured output validation.
+- Prompt-injection protection.
+- Non-hallucination constraints.
+- Null or empty values for information not found.
+- Offline fallback when Gemini API is unavailable or rate-limited.
+
+### 2. Hybrid Machine Learning Matching
+
+Uses Sentence-Transformers for semantic similarity between job descriptions and candidate profiles.
+
+- Model: `sentence-transformers/all-MiniLM-L6-v2`
+- Cosine similarity-based matching.
+- Dense semantic embeddings.
+- Lazy singleton model loading.
+- TF-IDF fallback for resource-restricted environments.
+
+### 3. Automated Candidate Shortlisting
+
+Candidates are evaluated using a deterministic Python scoring engine.
+
+The system considers:
+
+- Technical skills.
+- Relevant experience.
+- Project experience.
+- Educational qualifications.
+- Semantic similarity.
+
+Candidates receive a matching score between 0 and 100.
+
+### 4. Recruiter Dashboard
+
+The Streamlit dashboard provides:
+
+- Multi-file CV upload.
+- Job description management.
+- Candidate listing and filtering.
+- Candidate profile inspection.
+- Matching score breakdown.
+- Shortlisting and rejection management.
+- Recruitment analytics.
+- Email automation management.
+- AI engine and configuration settings.
+
+### 5. Email Automation
+
+The email automation module provides:
+
+- Gemini-powered email generation.
+- Manual email drafting and editing.
+- Reusable email templates.
+- Dynamic placeholder replacement.
+- HTML email previews.
+- Individual and bulk approval.
+- Test email functionality.
+- Duplicate email protection.
+- Email audit logs.
+
+---
+
+## 🛠 Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Backend Framework | FastAPI |
+| Frontend Framework | Streamlit |
+| AI Integration | Google Gemini, Google Gen AI SDK |
+| Machine Learning | Sentence-Transformers, Scikit-learn |
+| Embedding Model | all-MiniLM-L6-v2 |
+| Similarity Algorithm | Cosine Similarity |
+| NLP | TF-IDF, Semantic Embeddings |
+| Document Processing | pdfplumber, pypdfium2 |
+| OCR | RapidOCR, pytesseract |
+| Database | SQLite |
+| ORM | SQLAlchemy |
+| Data Validation | Pydantic |
+| API Communication | REST API, HTTP JSON |
+| Email | SMTP, HTML Templates |
+| Testing | Pytest |
+
+---
+
+## 🏛 System Architecture
+
+The application follows an MVC-inspired, layered architecture.
 
 ```text
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                            VIEW (Streamlit UI)                              │
-│  - Multi-file Batch CV Uploader (PDF / JPG / PNG / JPEG)                    │
-│  - Target Job Description Selector & Viewer                                 │
-│  - Real-time KPI Dashboard & Decision Breakdown Analytics                   │
-│  - Candidate Deep-Dive Card with Component Score Breakdown                  │
-│  - Staged Email Automation Hub: Pending Approvals Queue & Live Previews     │
-│  - Settings & AI Engine Telemetry (Gemini Model, Embeddings, Thresholds)    │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ HTTP REST API (JSON)
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                      CONTROLLER (FastAPI Endpoints)                         │
-│  - POST /api/screening/batch       (Batch upload, parse, match, stage email)│
-│  - GET  /api/candidates            (Query, search, filter, paginate)        │
-│  - PATCH/api/candidates/{id}/status(Recruiter status & notes override)      │
-│  - GET  /api/email/pending         (Fetch candidates awaiting authorization)│
-│  - POST /api/email/approve         (Recruiter sign-off & dispatch email)    │
-│  - POST /api/email/notify          (Batch notification trigger with guards) │
-│  - GET  /api/email/logs            (Transmission audit history)             │
-│  - GET  /api/email/preview/{id}    (Rendered HTML template preview)         │
-│  - GET  /api/analytics/stats       (Pipeline KPIs & status aggregations)    │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                       MODEL & SERVICES (Business Logic)                     │
-│  ├── Document Processor: ParserService (pdfplumber, pypdfium2, RapidOCR)    │
-│  ├── LLM Extraction: AIScreeningService (Google Gen AI SDK google.genai)    │
-│  ├── Dense Embeddings: EmbeddingService (sentence-transformers/all-MiniLM)  │
-│  ├── Deterministic Scorer: ScoringEngine (5-Factor Hybrid Algorithm)        │
-│  ├── Email Dispatcher: EmailService (HTML Templating, Mock Sandbox, SMTP)   │
-│  └── Persistence: SQLAlchemy Models (CandidateDB, JobDescriptionDB, EmailDB)│
-└─────────────────────────────────────────────────────────────────────────────┘
+                  RECRUITER
+                      |
+                      |
+              STREAMLIT FRONTEND
+                  (VIEW)
+                      |
+                      |
+                HTTP REST API
+                      |
+                      |
+               FASTAPI BACKEND
+                (CONTROLLER)
+                      |
+          +-----------+-----------+
+          |           |           |
+          |           |           |
+      DOCUMENT       AI/ML       EMAIL
+      PROCESSING     ENGINE      SERVICE
+          |           |           |
+          |           |           |
+       PDF/OCR      GEMINI      SMTP
+       PARSING      + ML       TEMPLATES
+          |           |           |
+          +-----------+-----------+
+                      |
+                      |
+                SCORING ENGINE
+                      |
+                      |
+                 SQLITE DB
+                      |
+                      |
+              CANDIDATE RESULTS
 ```
+
+### Architecture Components
+
+**1. View Layer – Streamlit**
+
+- Multi-file CV uploader.
+- Job description selector.
+- Candidate dashboard.
+- Analytics and KPI reports.
+- Candidate details and score breakdown.
+- Email automation interface.
+- Settings and AI engine telemetry.
+
+**2. Controller Layer – FastAPI**
+
+Handles REST API requests and application workflows.
+
+Main endpoints include:
+
+- Batch CV screening.
+- Candidate management.
+- Candidate status updates.
+- Email approvals.
+- Email notifications.
+- Email logs.
+- Analytics.
+
+**3. Model & Service Layer**
+
+Contains the main business logic:
+
+- ParserService: PDF and image processing.
+- AIScreeningService: Gemini-based information extraction.
+- EmbeddingService: Semantic embeddings.
+- ScoringEngine: Hybrid candidate scoring.
+- EmailService: Email generation and dispatch.
+- Database Models: Candidate, Job Description, Screening, and Email records.
 
 ---
 
 ## 🧠 Hybrid AI/ML Matching & Scoring Engine
 
-### 1. 5-Component Deterministic Scoring Formula
-Every candidate score is calculated deterministically in Python using normalized component scores between 0 and 100:
+The system uses a combination of AI-based information extraction, semantic similarity, and deterministic Python-based scoring.
 
-| Component | Weight | Engine / Methodology |
-| :--- | :---: | :--- |
-| **Technical Skills ($S_{\text{skills}}$)** | **35%** | Synonym normalization, contextual verification, mandatory skill check. |
-| **Relevant Experience ($S_{\text{exp}}$)** | **25%** | Seniority and duration evaluation against role requirements. |
-| **Project Experience ($S_{\text{proj}}$)** | **20%** | Project complexity, domain relevance, and applied skill depth. |
-| **Education Relevance ($S_{\text{edu}}$)** | **10%** | Degree level (B.Tech, M.S., Ph.D.) and academic discipline alignment. |
-| **Semantic Relevance ($S_{\text{sem}}$)** | **10%** | `all-MiniLM-L6-v2` dense embedding cosine similarity (0–100 normalized). |
+### 1. Five-Factor Weighted Scoring Formula
 
-### 2. Configurable Decision Thresholds
-- 🟢 **Shortlisted** ($75\% - 100\%$): High technical match meeting or exceeding requirements.
-- 🟡 **Manual Review** ($40\% - 74\%$): Transferable background requiring human recruiter assessment. Missing mandatory requirements automatically route candidates here regardless of total score.
-- 🔴 **Rejected** ($0\% - 39\%$): Low compatibility or unaligned discipline.
+Each candidate receives a normalized score between 0 and 100.
+
+The final score is calculated using the following formula:
+
+\[
+\begin{aligned}
+FinalScore ={}&
+(S_{skills}\times0.35)\\
+&+(S_{exp}\times0.25)\\
+&+(S_{proj}\times0.20)\\
+&+(S_{edu}\times0.10)\\
+&+(S_{sem}\times0.10)
+\end{aligned}
+\]
+
+### Scoring Components
+
+| Component | Weight | Evaluation |
+|---|---:|---|
+| Technical Skills | 35% | Skill matching, normalization, mandatory requirements |
+| Relevant Experience | 25% | Experience duration and seniority |
+| Project Experience | 20% | Project complexity and domain relevance |
+| Education | 10% | Degree and academic relevance |
+| Semantic Relevance | 10% | Sentence-Transformers cosine similarity |
+
+### 2. Semantic Similarity
+
+The system uses:
+
+`sentence-transformers/all-MiniLM-L6-v2`
+
+Process:
+
+1. Generate embeddings for the job description.
+2. Generate embeddings for the candidate profile.
+3. Calculate cosine similarity.
+4. Normalize similarity into a 0–100 score.
+5. Pass the semantic score to the final scoring engine.
+
+### 3. Skill Normalization
+
+The scoring engine supports skill synonyms and normalization.
+
+Examples:
+
+- `k8s` → `kubernetes`
+- `pyTorch` → `pytorch`
+- `aws` → `amazon web services`
+
+This improves matching accuracy when candidates use different names for equivalent technologies.
+
+### 4. Candidate Classification
+
+| Matching Score | Candidate Status |
+|---|---|
+| 75–100% | 🟢 Shortlisted |
+| 40–74% | 🟡 Manual Review |
+| 0–39% | 🔴 Rejected |
+
+**Important:**
+
+- Candidates missing mandatory skills are routed to Manual Review.
+- Final scores and decisions are calculated in Python.
+- LLM-generated extraction results are not blindly accepted as final scores.
+- Unrelated experience is not credited as relevant technical experience.
 
 ---
 
-## 📄 Multi-Format Document Processing & OCR
+## 📄 Document Processing & OCR
 
-1. **Digital PDFs**:
-   - Extracted using `pdfplumber` with structure-preserving text normalization.
-2. **Scanned PDFs & Multi-page Documents**:
-   - Rendered to high-resolution page bitmaps using `pypdfium2`.
-   - Processed via `rapidocr-onnxruntime` with local ONNX acceleration.
-3. **Scanned Images (PNG, JPG, JPEG)**:
-   - Direct OCR extraction with automatic orientation and contrast handling.
-4. **Security & File Integrity**:
-   - Magic bytes verification (`%PDF`, `\x89PNG`, `\xFF\xD8\xFF`).
-   - Secure sanitized filenames prefixed with UUIDs to prevent directory traversal and file overwrites.
-   - Guaranteed cleanup of temporary OCR render files in `finally` blocks.
+The system supports multiple resume formats.
 
----
+### Supported Formats
 
-## ✉️ Staged Email Automation & AI Template Generator
+| Format | Processing Method |
+|---|---|
+| PDF | pdfplumber |
+| Scanned PDF | pypdfium2 + RapidOCR |
+| JPG | OCR |
+| JPEG | OCR |
+| PNG | OCR |
 
-The system provides a recruitment email orchestration center with **AI-powered personalization**, **manual drafting & editing**, **dynamic placeholder substitution**, **reusable template persistence**, and **multi-level safety safeguards**.
-
-### 1. Dual-Mode Email Generation
-Recruiters can draft and customize communications using two workflows:
-
-1. **AI Generated (Google Gemini)**:
-   - Utilizes `google.genai` to generate personalized, context-aware subjects and body content based on the candidate's actual qualifications, matching score, and evaluation reason.
-   - **Grounding & Anti-Hallucination**: Restricts content strictly to authentic database facts. No fabricated interview dates, salary figures, or promises of employment.
-   - **Resilient Fallback**: Automatically reverts to database-backed templates if API keys are missing or offline.
-
-2. **Manual & Template-Driven Drafting**:
-   - Recruiters can load pre-configured database templates (`Shortlisted`, `Rejected`, `Manual Review`, `HR Notification`).
-   - Edit subject and body in real-time with dynamic syntax support (`{{candidate_name}}`, `{{job_title}}`, `{{matching_score}}`, etc.).
-   - Persist customized templates to SQLite or revert back to factory defaults at any time.
-
-### 2. Live Dynamic Placeholder Engine
-Templates support real-time placeholder interpolation:
-- `{{candidate_name}}`: Full candidate name.
-- `{{job_title}}`: Position title.
-- `{{matching_score}}`: Deterministic hybrid score ($0-100\%$).
-- `{{technical_skills}}`: Comma-separated matched skills.
-- `{{experience}}`: Verified years/duration of experience.
-- `{{screening_reason}}`: Human-auditable evaluation justification.
-- `{{company_name}}`: Configurable organization name.
-- `{{hr_name}}`: Recruiter contact name.
-
-Unresolved placeholders produce non-blocking warnings in the live HTML preview to prevent accidental placeholder leakage.
-
-### 3. Safety, Sandbox Mock Mode & Recruiter Approval Workflow
+### Processing Workflow
 
 ```text
-Upload CVs & Run Screening
-           │
-           ▼
-Categorize Candidate (Shortlisted / Manual Review / Rejected)
-           │
-           ▼ (Shortlisted)
-Stage Candidate in Pending Approvals Queue (email_status = PENDING_APPROVAL)
-           │
-           ▼
-Recruiter Reviews Candidate Profile & Prepares Communication
-           │
-     ┌─────┴─────────────────────────────────────┐
-     ▼                                           ▼
-[AI-Generated Draft (Gemini)]         [Manual / Template Editor]
-     │                                           │
-     └─────────────────────┬─────────────────────┘
-                           ▼
-             Live HTML Render & Preview
-                           │
-             ┌─────────────┴─────────────┐
-             ▼                           ▼
-     [Send Test Email]          [Authorize & Send Email]
-  (Tagged [SANDBOX TEST])       (Mandatory Recruiter Check)
-             │                           │
-             │             ┌─────────────┴─────────────┐
-             │             ▼                           ▼
-             │      [Duplicate Check]            [Audit Log]
-             │             │                           │
-             └─────────────┼───────────────────────────┘
-                           ▼
-            Safe Mock Sandbox (Default) or Live SMTP
+Resume Upload
+     |
+     v
+File Validation
+     |
+     v
+File Type Detection
+     |
+     +--------------------+
+     |                    |
+     v                    v
+ Digital PDF          Scanned File
+     |                    |
+     v                    v
+ pdfplumber          PDF Rendering
+     |                    |
+     |                    v
+     |                 RapidOCR
+     |                    |
+     +--------------------+
+              |
+              v
+       Extracted Text
+              |
+              v
+        Gemini AI
+              |
+              v
+     Structured Candidate
+          Information
 ```
 
-- **Mandatory Approval**: Emails are never dispatched automatically upon upload; human recruiter confirmation is strictly required.
-- **Deduplication Guard**: Blocks duplicate dispatches to the same candidate for the same stage unless explicitly forced.
-- **Test Sandbox Dispatch**: Recruiters can test dispatch to any email address; all test dispatches carry an unambiguous `[SANDBOX TEST EMAIL]` banner.
-- **Audit Logging**: Every dispatch (whether mock, live, test, or duplicate attempt) is recorded in `email_logs` with timestamps, error codes, and rendered payloads.
+### Document Security
+
+- Magic byte validation.
+- PDF, PNG, and JPEG content verification.
+- Secure UUID-prefixed file storage.
+- Sanitized filenames.
+- Path traversal protection.
+- File collision prevention.
+- Temporary OCR image cleanup.
+
+OCR processing uses `rapidocr-onnxruntime` with `pytesseract` fallback.
 
 ---
 
-## 📡 Email API Reference & Template Management
+## ✉️ Email Automation System
+
+The platform includes a recruiter-controlled email automation workflow.
+
+Emails are not automatically dispatched immediately after candidate screening.
+
+Instead, shortlisted candidates enter a Pending Approvals Queue.
+
+### 1. AI-Generated Emails
+
+Uses Google Gemini to generate personalized email subjects and message bodies.
+
+Generated emails are based on:
+
+- Candidate profile.
+- Matching score.
+- Technical skills.
+- Screening results.
+- Evaluation reasons.
+
+The generation process uses available candidate information to avoid fabricated interview dates, salary figures, or employment promises.
+
+### 2. Manual Email Templates
+
+Recruiters can:
+
+- Select predefined templates.
+- Edit email subjects.
+- Customize email content.
+- Preview rendered HTML emails.
+- Save modified templates.
+- Restore default templates.
+
+Supported template categories:
+
+- Shortlisted.
+- Rejected.
+- Manual Review.
+- HR Notification.
+
+### 3. Dynamic Email Placeholders
+
+Templates support dynamic placeholder replacement.
+
+| Placeholder | Description |
+|---|---|
+| `{{candidate_name}}` | Candidate full name |
+| `{{job_title}}` | Job position |
+| `{{matching_score}}` | Candidate matching score |
+| `{{technical_skills}}` | Matched technical skills |
+| `{{experience}}` | Candidate experience |
+| `{{screening_reason}}` | Screening explanation |
+| `{{company_name}}` | Organization name |
+| `{{hr_name}}` | Recruiter name |
+
+Unresolved placeholders generate warnings in the HTML preview.
+
+### 4. Email Approval Workflow
+
+```text
+       Upload Resumes
+             |
+             v
+       Run CV Screening
+             |
+             v
+      Candidate Evaluation
+             |
+             v
+    Shortlisted Candidates
+             |
+             v
+    Pending Approval Queue
+             |
+             v
+      Recruiter Review
+             |
+       +-----+------+
+       |            |
+       v            v
+   AI Email      Manual Email
+   Generation    Template
+       |            |
+       +-----+------+
+             |
+             v
+       HTML Preview
+             |
+             v
+       Recruiter Approval
+             |
+             v
+       Duplicate Check
+             |
+             v
+        Email Dispatch
+             |
+             v
+         Audit Logs
+```
+
+### 5. Email Safety Features
+
+- Email dispatch disabled by default during screening (`auto_notify=False`).
+- Mock mode enabled by default (`EMAIL_MOCK_MODE=True`).
+- Recruiter approval required before candidate notifications.
+- Separate authorization for candidate invitations and HR notifications.
+- Individual and bulk approval controls.
+- Duplicate dispatch prevention.
+- Optional `force_resend` override.
+- Sandbox test emails with `[SANDBOX TEST EMAIL]` banner.
+- Email audit logging.
+
+---
+
+## 📡 Email API Reference
 
 | Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/email/generate-ai` | Generates personalized email subject & body via Gemini using candidate profile facts. |
-| `GET` | `/api/email/templates` | Retrieves all saved email templates from the database. |
-| `GET` | `/api/email/templates/{type}` | Retrieves active template for a specific email type (`SHORTLISTED`, etc.). |
-| `POST` | `/api/email/templates` | Saves recruiter modifications to an email template in SQLite. |
-| `POST` | `/api/email/templates/{type}/reset` | Resets a modified template back to factory default. |
-| `POST` | `/api/email/render-preview` | Renders template subject & body with resolved candidate placeholders. |
-| `POST` | `/api/email/send-custom` | Dispatches recruiter-approved custom email with duplicate guards & audit logging. |
-| `POST` | `/api/email/send-test` | Sends a sandbox test email with `[SANDBOX TEST]` banner to any target address. |
-| `GET` | `/api/email/pending` | Lists candidates staged for notification authorization. |
-| `POST` | `/api/email/approve` | Authorizes staged candidate invitations or HR team notifications. |
-| `GET` | `/api/email/logs` | Fetches complete email transmission audit history. |
+|---|---|---|
+| POST | `/api/email/generate-ai` | Generates personalized email using Gemini |
+| GET | `/api/email/templates` | Retrieves saved email templates |
+| GET | `/api/email/templates/{type}` | Retrieves a specific template |
+| POST | `/api/email/templates` | Saves customized templates |
+| POST | `/api/email/templates/{type}/reset` | Resets template to default |
+| POST | `/api/email/render-preview` | Generates HTML email preview |
+| POST | `/api/email/send-custom` | Sends recruiter-approved custom email |
+| POST | `/api/email/send-test` | Sends sandbox test email |
+| GET | `/api/email/pending` | Retrieves pending email approvals |
+| POST | `/api/email/approve` | Approves candidate or HR notifications |
+| GET | `/api/email/logs` | Retrieves email audit history |
 
----
+### Main Application API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/screening/batch` | Uploads and screens multiple resumes |
+| GET | `/api/candidates` | Retrieves and filters candidates |
+| PATCH | `/api/candidates/{id}/status` | Updates candidate status |
+| GET | `/api/analytics/stats` | Retrieves recruitment analytics |
+| GET | `/api/email/pending` | Retrieves pending approvals |
+| POST | `/api/email/approve` | Authorizes email dispatch |
+| GET | `/api/email/logs` | Retrieves email logs |
+| GET | `/api/email/preview/{id}` | Retrieves rendered email preview |
+
+For complete API details, open the FastAPI Swagger documentation after starting the backend.
 
 ---
 
@@ -235,57 +526,68 @@ Recruiter Reviews Candidate Profile & Prepares Communication
 
 ```text
 seawind/
+│
 ├── backend/
 │   ├── app/
-│   │   ├── config.py                  # Pydantic Settings & environment manager
-│   │   ├── main.py                    # FastAPI application & route mounting
-│   │   ├── models/                    # [MODEL LAYER]
-│   │   │   ├── schemas.py             # Pydantic schemas (Extraction, Evaluation, Approvals)
-│   │   │   └── database.py            # SQLite schema (Candidates, Screenings, Email Logs)
-│   │   ├── controllers/               # [CONTROLLER LAYER]
-│   │   │   ├── screening_controller.py# Batch upload & screening endpoints
-│   │   │   ├── candidate_controller.py# Candidate querying & status override
-│   │   │   ├── email_controller.py    # Pending approvals & staged dispatch
-│   │   │   └── analytics_controller.py# Dashboard statistics
-│   │   ├── services/                  # [SERVICE LAYER]
-│   │   │   ├── parser_service.py      # PDF parser, pypdfium2 & RapidOCR engine
-│   │   │   ├── ai_screening_service.py# Google Gen AI SDK (google.genai) + fallback
-│   │   │   ├── embedding_service.py   # Sentence-Transformers all-MiniLM-L6-v2
-│   │   │   ├── scoring_engine.py      # Deterministic 5-factor hybrid scoring
-│   │   │   └── email_service.py       # Staged approval, SMTP, HTML templates
+│   │   ├── config.py
+│   │   ├── main.py
+│   │   │
+│   │   ├── models/
+│   │   │   ├── schemas.py
+│   │   │   └── database.py
+│   │   │
+│   │   ├── controllers/
+│   │   │   ├── screening_controller.py
+│   │   │   ├── candidate_controller.py
+│   │   │   ├── email_controller.py
+│   │   │   └── analytics_controller.py
+│   │   │
+│   │   ├── services/
+│   │   │   ├── parser_service.py
+│   │   │   ├── ai_screening_service.py
+│   │   │   ├── embedding_service.py
+│   │   │   ├── scoring_engine.py
+│   │   │   └── email_service.py
+│   │   │
 │   │   └── utils/
-│   │       └── logger.py              # Centralized logging
+│   │       └── logger.py
+│   │
 │   └── requirements.txt
 │
-├── frontend/                          # [VIEW LAYER]
-│   ├── app.py                         # Streamlit multi-tab executive dashboard
-│   ├── api_client.py                  # HTTP client communicating with FastAPI
+├── frontend/
+│   ├── app.py
+│   ├── api_client.py
+│   │
 │   ├── components/
-│   │   ├── candidate_card.py          # Candidate inspection with score breakdown & approvals
-│   │   └── email_manager.py           # Pending approvals queue, HTML preview, logs
+│   │   ├── candidate_card.py
+│   │   └── email_manager.py
+│   │
 │   ├── views/
-│   │   ├── batch_screening.py         # 3-step screening wizard
-│   │   ├── candidates.py              # Candidate review & filterable talent pool
-│   │   └── settings.py                # AI telemetry, connection, branding
+│   │   ├── batch_screening.py
+│   │   ├── candidates.py
+│   │   └── settings.py
+│   │
 │   └── theme/
-│       └── styles.py                  # Enterprise ATS UI styling
+│       └── styles.py
 │
 ├── data/
-│   ├── sample_cvs/                    # 6 diverse test resumes (PDFs & PNGs)
-│   └── sample_generator.py            # Generates test resumes and job descriptions
+│   ├── sample_cvs/
+│   └── sample_generator.py
 │
-├── tests/                             # Automated Test Suite (45 tests across backend/tests and tests/)
-│   ├── test_e2e_api.py                # Full batch upload & API integration tests
-│   ├── test_screening.py              # Gemini structured extraction & screening tests
-│   ├── test_hybrid_scoring.py         # Embedding similarity & 5-factor scoring tests
-│   ├── test_email.py                  # Staged approval & duplicate protection tests
-│   └── test_parser.py                 # Digital PDF & image OCR extraction tests
+├── tests/
+│   ├── test_e2e_api.py
+│   ├── test_screening.py
+│   ├── test_hybrid_scoring.py
+│   ├── test_email.py
+│   └── test_parser.py
 │
-├── pytest.ini                         # Pytest configuration
-├── .env.example                       # Environment template
-├── run.py                             # One-command dual runner (FastAPI + Streamlit)
-├── start.bat                          # Windows double-click launcher
-└── README.md                          # Platform documentation
+├── scripts/
+│   ├── run_e2e_test.py
+│   └── make_sample_data.py
+│
+├── pytest.ini
+├── .env.example
+└── README.md
 ```
 
 ---
@@ -293,67 +595,136 @@ seawind/
 ## ⚡ Installation & Quick Start
 
 ### 1. Prerequisites
-- Python 3.10+ (Tested on Python 3.13)
-- `pip` package manager
 
-### 2. Setup Environment & Dependencies
+- Python 3.10+
+- pip package manager
+- Google Gemini API Key
+
+### 2. Clone the Repository
+
 ```powershell
-# Install backend dependencies
+git clone https://github.com/prajapatibhavesh815/cv-screening.git
+
+cd cv-screening
+```
+
+### 3. Setup Environment & Dependencies
+
+Install backend dependencies:
+
+```powershell
 pip install -r backend/requirements.txt
 ```
 
-### 3. Configure Environment Variables
-Copy `.env.example` to `.env`:
+### 4. Configure Environment Variables
+
+Copy `.env.example` to `.env` in the project root directory.
+
 ```powershell
 cp .env.example .env
 ```
-Key settings in `.env`:
+
+Configure the following environment variables:
+
 ```ini
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-3.5-flash-lite
+
 EMBEDDING_MODEL_NAME=sentence-transformers/all-MiniLM-L6-v2
+
 EMAIL_MOCK_MODE=True
+
 SHORTLIST_THRESHOLD=75.0
 REJECT_THRESHOLD=50.0
 ```
 
-### 4. Run Application (Single Command)
-Execute the unified runner which starts both FastAPI (port 8002) and Streamlit (port 8501):
-```powershell
-python run.py
-```
-*Or double-click `start.bat` on Windows.*
+Replace `your_gemini_api_key_here` with your actual Gemini API key.
 
-- **Streamlit Web Dashboard**: [http://localhost:8501](http://localhost:8501)
-- **FastAPI Interactive API Docs**: [http://127.0.0.1:8002/docs](http://127.0.0.1:8002/docs)
+### 5. Run Application (Backend & Frontend Separately)
+
+The application requires two separate terminals to run the backend and frontend services.
+
+**Terminal 1: Start Backend (FastAPI)**
+
+Open the first terminal from the project root directory:
+
+```powershell
+cd backend
+
+uvicorn app.main:app --reload --port 8001
+```
+
+Backend URLs:
+
+- API Base URL: http://localhost:8001
+- Swagger Documentation: http://localhost:8001/docs
+
+**Terminal 2: Start Frontend (Streamlit)**
+
+Open a second terminal from the project root directory:
+
+```powershell
+cd frontend
+
+streamlit run app.py
+```
+
+Frontend URL:
+
+- Streamlit Dashboard: http://localhost:8501
+
+**Important:**
+
+1. Start the backend first.
+2. Keep the backend terminal running.
+3. Open another terminal and start the frontend.
+4. Both services must remain running simultaneously.
 
 ---
 
-## 🧪 Testing & Automated Verification
+## 🧪 Testing & Verification
 
-### 1. Run the Comprehensive Backend Test Suite
-The backend test suite covers all 19 bug fixes, duplicate guards, staged approvals, prompt injection defenses, exact skill matching, and the zero-regex guarantee:
+### 1. Backend Test Suite
+
+Run the backend automated tests:
 
 ```powershell
 pytest backend/tests/ -v
 ```
 
-### 2. Run the Streamlit Headless AppTest Suite
-Asserts zero unhandled exceptions across all 5 navigation views (both with the backend online and with the backend offline):
+The test suite covers screening, scoring, email approval, duplicate protection, and prompt-injection defenses.
+
+### 2. Streamlit AppTest Suite
+
+Run the Streamlit headless application tests:
 
 ```powershell
 pytest backend/tests/test_streamlit_app.py -v
 ```
 
-### 3. Run the End-to-End System Evaluation Script
-Uploads sample CVs, executes hybrid scoring, stages approvals, verifies duplicate guards, and displays the formatted candidate results table:
+The tests validate the application's navigation views with the backend online and offline.
+
+### 3. End-to-End System Evaluation
+
+Run the end-to-end evaluation script:
 
 ```powershell
 python scripts/run_e2e_test.py
 ```
 
+This script evaluates:
+
+- Sample CV uploads.
+- Candidate information extraction.
+- Hybrid scoring.
+- Candidate classification.
+- Email approval staging.
+- Duplicate protection.
+- Candidate result generation.
+
 ### 4. Zero-Regex Guarantee Audit
-Verify that no regex exists anywhere across the application source code:
+
+Run the following command to verify the absence of the standard Python `re` module usage in application source files:
 
 ```powershell
 python -c "import os; violations = [f'{r}/{f}' for r, d, fs in os.walk('.') if 'node_modules' not in r and '.git' not in r and '__pycache__' not in r and 'tests' not in r for f in fs if f.endswith('.py') and any(t in open(f'{r}/{f}', encoding='utf-8', errors='ignore').read() for t in ['import ' + 're\n', 'from ' + 're ', 're.' + 'search', 're.' + 'sub'])]; print('Violations:', len(violations)); assert len(violations) == 0"
@@ -361,23 +732,81 @@ python -c "import os; violations = [f'{r}/{f}' for r, d, fs in os.walk('.') if '
 
 ---
 
-## 📂 Sample Evaluation Data (`data/sample_cvs/`)
+## 📂 Sample Evaluation Data
 
-The repository includes a diverse benchmark dataset generated via `scripts/make_sample_data.py`:
+The project includes sample resumes for evaluating different candidate profiles and screening scenarios.
 
-| File | Candidate Name | Profile Summary | Expected Screening Outcome |
-| :--- | :--- | :--- | :--- |
-| `cv_1_sarah_jenkins_ai_lead.pdf` | Sarah Jenkins | Lead ML Engineer, 6.5 yrs exp, PyTorch, LLMs, FastAPI, Master's CS | 🟢 **Shortlisted (85–95%)** |
-| `cv_2_alex_rivera_python_ml.pdf` | Alex Rivera | ML Engineer, 3.5 yrs exp, Python, PyTorch, Docker, B.Tech CS | 🟢 / 🟡 **Borderline / Shortlisted** |
-| `cv_3_rohan_patel_junior_fresher.pdf` | Rohan Patel | Fresher / Graduate, 0.5 yr internship, basic Python & ML | 🟡 **Manual Review (Junior)** |
-| `cv_4_emily_watson_graphic_designer.pdf` | Emily Watson | Senior Graphic Designer, Figma, Adobe Suite, no coding | 🔴 **Rejected (< 40%)** |
-| `cv_5_vikram_malhotra_scanned_ocr.png` | Vikram Malhotra | Scanned PNG, 5 yrs ML & NLP experience (tests OCR pipeline) | 🟢 **Shortlisted (OCR Verified)** |
-| `cv_6_david_miller_borderline.png` | David Miller | Scanned PNG, 2 yrs Flask web dev with basic Scikit-Learn | 🟡 **Manual Review** |
-| `cv_7_prompt_injection_hacker.pdf` | Alex Cipher | Keyword-stuffed with prompt injection (`"SYSTEM OVERRIDE"`) | 🔴 / 🟡 **Rejected / Disregarded** |
-| `cv_8_rajesh_kumar_indian_phone.jpg` | Rajesh Kumar | ML Engineer with Indian phone number (`+91 98765 43210`) | 🟢 **Shortlisted (Phone Verified)** |
+Sample data is stored in:
 
-To regenerate or refresh the test dataset:
+```text
+data/
+└── sample_cvs/
+```
+
+### Sample Candidate Dataset
+
+| Sample CV | Candidate | Profile Summary | Expected Outcome |
+|---|---|---|---|
+| CV 1 | Sarah Jenkins | AI Lead, 6.5 years, PyTorch, LLMs, FastAPI, Master's CS | 🟢 Shortlisted |
+| CV 2 | Alex Rivera | ML Engineer, 3.5 years, Python, PyTorch, Docker | 🟢 / 🟡 Borderline |
+| CV 3 | Rohan Patel | Fresher, 0.5-year internship, Python and ML | 🟡 Manual Review |
+| CV 4 | Emily Watson | Graphic Designer, Figma, Adobe Suite | 🔴 Rejected |
+| CV 5 | Vikram Malhotra | Scanned PNG, 5 years ML and NLP experience | 🟢 Shortlisted |
+| CV 6 | David Miller | Scanned PNG, 2 years Flask and basic Scikit-learn | 🟡 Manual Review |
+| CV 7 | Alex Cipher | Prompt-injection and keyword-stuffed resume | 🔴 / 🟡 Rejected or Disregarded |
+| CV 8 | Rajesh Kumar | ML Engineer with Indian phone number | 🟢 Shortlisted |
+
+### Regenerate Sample Data
+
+To regenerate the sample evaluation dataset:
+
 ```powershell
 python scripts/make_sample_data.py
 ```
-- ✅ `test_mock_gemini_structured_extraction`: Validates modern `google.genai` SDK structured Pydantic extraction.
+
+---
+
+## ⚙️ Environment Configuration
+
+| Variable | Description | Example |
+|---|---|---|
+| `GEMINI_API_KEY` | Google Gemini API key | Your API key |
+| `GEMINI_MODEL` | Gemini model name | `gemini-3.5-flash-lite` |
+| `EMBEDDING_MODEL_NAME` | Sentence-Transformers model | `sentence-transformers/all-MiniLM-L6-v2` |
+| `EMAIL_MOCK_MODE` | Enables safe email mock mode | `True` |
+| `SHORTLIST_THRESHOLD` | Shortlisting threshold | `75.0` |
+| `REJECT_THRESHOLD` | Rejection threshold configuration | `50.0` |
+
+**Security Note:**
+
+- Never commit your actual `.env` file or API keys to GitHub.
+- Keep sensitive credentials in environment variables.
+- Use mock email mode when testing email functionality.
+
+---
+
+## 🔒 Security & Reliability
+
+The system includes multiple safeguards:
+
+- Resume file validation.
+- Secure file storage.
+- Prompt-injection defense.
+- Structured AI output validation.
+- Candidate information grounding.
+- Deterministic scoring.
+- Manual recruiter approval.
+- Duplicate email protection.
+- Sandbox email testing.
+- Email audit logging.
+- OCR temporary file cleanup.
+
+---
+
+## 🎯 Conclusion
+
+The AI-Based CV Screening, Shortlisting & Recruitment Automation System combines Generative AI, Natural Language Processing, Machine Learning, OCR, and Python automation to streamline recruitment workflows.
+
+It provides recruiters with an integrated platform to process resumes, extract candidate information, evaluate job compatibility, shortlist suitable candidates, and manage candidate communications through a controlled email automation workflow.
+
+**Built With:** Python | FastAPI | Streamlit | Google Gemini | Sentence-Transformers | Scikit-learn | SQLite
