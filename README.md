@@ -635,7 +635,7 @@ EMBEDDING_MODEL_NAME=sentence-transformers/all-MiniLM-L6-v2
 EMAIL_MOCK_MODE=True
 
 SHORTLIST_THRESHOLD=75.0
-REJECT_THRESHOLD=50.0
+REJECT_THRESHOLD=40.0
 ```
 
 Replace `your_gemini_api_key_here` with your actual Gemini API key.
